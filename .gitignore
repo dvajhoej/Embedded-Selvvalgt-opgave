@@ -1,0 +1,10 @@
+# Buildfiler og programmeret output
+/_build/
+/out/
+
+# CMake-filer som MPLAB genererer automatisk
+/cmake/**/.generated/
+
+# Lokale VS Code- og debuggerindstillinger
+/.vscode/settings.json
+/.vscode/*-local.json

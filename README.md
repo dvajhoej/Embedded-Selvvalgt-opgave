@@ -17,3 +17,62 @@
 - ⚙️ `.vscode` — VS Code workspace configuration; see [VS Code docs](https://code.visualstudio.com/docs/getstarted/settings).
 - ⚙️ `.vscode\settings.json` — Workspace-specific settings.
 - 📝 `.vscode\opgave_selvvalg.mplab.json` — The MPLAB project file. ❗ Should not be deleted.
+
+## Tilslutning på breadboard
+
+| Del | Signal | ATmega328PB | Bemærkning |
+|---|---|---|---|
+| DHT22 | DATA | PD6 | Behold eksisterende 10 kΩ pull-up til sensorens forsyning. |
+| RX480E | D3 / A | PD2 | Aktiv HIGH. |
+| RX480E | D2 / B | PD3 | Aktiv HIGH. |
+| RX480E | D1 / C | PD4 | Aktiv HIGH. |
+| RX480E | D0 / D | PD5 | Aktiv HIGH. |
+| OLED | SDA | PC4 / SDA0 | I²C-datalinje; kontrollér pull-ups på modulet. |
+| OLED | SCL | PC5 / SCL0 | I²C-clock; kontrollér pull-ups på modulet. |
+| Spiller A | LED 1–5 | PB0–PB4 | Anode til pin, katode gennem egen 330 Ω til GND. |
+| Spiller B | LED 1–4 | PC0–PC3 | Anode til pin, katode gennem egen 330 Ω til GND. |
+| Spiller B | LED 5 | PD7 | Anode til pin, katode gennem egen 330 Ω til GND. |
+| Alle moduler | GND | Fælles GND | MCU, DHT22, RX480E og OLED skal dele stel. |
+| Alle moduler | VCC | Efter modulernes mærkning | Se spændingsbeslutningen nedenfor. |
+
+**Beslut før OLED tilsluttes:** Kontrollér det konkrete OLED-moduls tilladte VCC
+og I²C-logikspænding. Nogle moduler tåler 5 V og har egne pull-ups; andre er
+kun til 3,3 V og kræver niveauomformer ved en 5 V ATmega328PB. Koden antager
+adresse `0x3C` og eksterne pull-ups på SDA/SCL. Kontroller også, at RX480E er
+sat i *momentary mode*; toggle/latch giver ikke et nyt HIGH for hvert tryk.
+
+## Test én del ad gangen
+
+1. **LED:** Tilslut LED'erne og deres 330 Ω modstande. Brug A/B-knapperne til
+   at tænde én LED pr. point. Kontroller polaritet og den enkelte pin, hvis en
+   LED ikke lyser.
+2. **RX480E:** Tilslut modtagerens VCC, GND og D0–D3. Sæt den i momentary mode.
+   Hold øje med `seneste_knap` i Watch: A, B, C og D skal kun registreres én
+   gang pr. tryk. Se også `rx433_read()` eller `PIND` for rå HIGH-signaler.
+3. **OLED:** Kontrollér modulets spænding og pull-ups, og tilslut SDA/SCL.
+   `oled_status` skal blive 1 i Watch, og displayet skal vise `BORDTENNIS`
+   med to store nuller under `SPILLER 1` og `SPILLER 2`. Hvis status er 0,
+   kontrollér først VCC, GND og adresse 0x3C.
+4. **Samlet:** Tilslut DHT22 som før. Efter lidt over 2 sekunder skal `status`
+   være 0, og temperatur/fugt skal vises både i Watch og på OLED. Tryk A–D
+   mens programmet kører, og kontrollér pointene på OLED og LED-rækkerne.
+
+## Scoreboard
+
+| Knap | Kort tryk | Langt tryk |
+|---|---|---|
+| A | Spiller A får ét point. | Samme som kort tryk. |
+| B | Spiller B får ét point. | Samme som kort tryk. |
+| C | Spiller A mister ét point. | Samme som kort tryk. |
+| D | Spiller B mister ét point ved slip. | Hold i cirka 3 sekunder for at nulstille. |
+
+Ved fem point stoppes pointgivningen. Vinderens LED'er blinker, og OLED viser
+vinderen med det samme. Hold D for at starte et nyt spil. Temperatur og
+luftfugtighed vises centreret på nederste linje, også når
+vinderskærmen vises. Sidste knap kan ses som `seneste_knap` i Watch.
+
+Timer1 er fortsat reserveret til DHT22. Timer2 tæller cirka 10 ms pr. trin,
+så hovedløkken kan afsøge RX480E uden en lang ventefunktion. I²C-visning og
+DHT22-aflæsning er stadig korte blokerende perioder; meget korte radiosignaler
+kan derfor ikke garanteres opfanget med polling. Elektriske niveauer,
+OLED-adresse, LED-polaritet og faktiske målinger skal bekræftes på breadboardet.

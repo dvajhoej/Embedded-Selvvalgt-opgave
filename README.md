@@ -50,8 +50,8 @@ sat i *momentary mode*; toggle/latch giver ikke et nyt HIGH for hvert tryk.
    Hold øje med `seneste_knap` i Watch: A, B, C og D skal kun registreres én
    gang pr. tryk. Se også `rx433_read()` eller `PIND` for rå HIGH-signaler.
 3. **OLED:** Kontrollér modulets spænding og pull-ups, og tilslut SDA/SCL.
-   `oled_status` skal blive 1 i Watch, og displayet skal vise `BORDTENNIS`
-   med to store nuller under `SPILLER 1` og `SPILLER 2`. Hvis status er 0,
+   `oled_status` skal blive 1 i Watch, og displayet skal vise to store nuller
+   under `SPILLER 1` og `SPILLER 2`. Hvis status er 0,
    kontrollér først VCC, GND og adresse 0x3C.
 4. **Samlet:** Tilslut DHT22 som før. Efter lidt over 2 sekunder skal `status`
    være 0, og temperatur/fugt skal vises både i Watch og på OLED. Tryk A–D
@@ -59,15 +59,16 @@ sat i *momentary mode*; toggle/latch giver ikke et nyt HIGH for hvert tryk.
 
 ## Scoreboard
 
-| Knap | Kort tryk | Langt tryk |
-|---|---|---|
-| A | Spiller A får ét point. | Samme som kort tryk. |
-| B | Spiller B får ét point. | Samme som kort tryk. |
-| C | Spiller A mister ét point. | Samme som kort tryk. |
-| D | Spiller B mister ét point ved slip. | Hold i cirka 3 sekunder for at nulstille. |
+| Knap | Funktion |
+|---|---|
+| A | Spiller A får ét point. |
+| B | Spiller B får ét point. |
+| C | Ét tryk trækker ét point fra spiller A efter cirka 0,6 sekund. To hurtige C-tryk nulstiller spillet. |
+| D | Ét tryk trækker ét point fra spiller B efter cirka 0,6 sekund. To hurtige D-tryk nulstiller spillet. |
 
 Ved fem point stoppes pointgivningen. Vinderens LED'er blinker, og OLED viser
-vinderen med det samme. Hold D for at starte et nyt spil. Temperatur og
+vinderen med det samme. Tryk C eller D to gange inden for 0,6 sekund efter
+første slip for at starte et nyt spil. Temperatur og
 luftfugtighed vises centreret på nederste linje, også når
 vinderskærmen vises. Sidste knap kan ses som `seneste_knap` i Watch.
 

@@ -20,6 +20,10 @@
 
 ## Tilslutning på breadboard
 
+Et nummereret diagram med konkrete huller A–J og rækker 1–65 findes i
+[`weblearning/opsaetning.html`](weblearning/opsaetning.html). Diagrammet kan også
+åbnes direkte som [`weblearning/breadboard.svg`](weblearning/breadboard.svg).
+
 | Del | Signal | ATmega328PB | Bemærkning |
 |---|---|---|---|
 | DHT22 | DATA | PD6 | Behold eksisterende 10 kΩ pull-up til sensorens forsyning. |
@@ -50,8 +54,8 @@ sat i *momentary mode*; toggle/latch giver ikke et nyt HIGH for hvert tryk.
    Hold øje med `seneste_knap` i Watch: A, B, C og D skal kun registreres én
    gang pr. tryk. Se også `rx433_read()` eller `PIND` for rå HIGH-signaler.
 3. **OLED:** Kontrollér modulets spænding og pull-ups, og tilslut SDA/SCL.
-   `oled_status` skal blive 1 i Watch, og displayet skal vise to store nuller
-   under `SPILLER 1` og `SPILLER 2`. Hvis status er 0,
+   `oled_status` skal blive 1 i Watch, og displayet skal vise den gemte stilling
+   under `SPILLER 1` og `SPILLER 2` eller den gemte vinder. Hvis status er 0,
    kontrollér først VCC, GND og adresse 0x3C.
 4. **Samlet:** Tilslut DHT22 som før. Efter lidt over 2 sekunder skal `status`
    være 0, og temperatur/fugt skal vises både i Watch og på OLED. Tryk A–D
@@ -71,6 +75,22 @@ vinderen med det samme. Tryk C eller D to gange inden for 0,6 sekund efter
 første slip for at starte et nyt spil. Temperatur og
 luftfugtighed vises centreret på nederste linje, også når
 vinderskærmen vises. Sidste knap kan ses som `seneste_knap` i Watch.
+
+## Point i EEPROM
+
+Stillingen gemmes automatisk, når der lægges et point til, trækkes et point fra
+eller nulstilles. Begge spilleres point ligger i én EEPROM-byte: A i de øverste
+fire bits og B i de nederste. Stillingen 3–2 gemmes som `0x32`.
+
+Ved opstart gendannes point, LED'er og en eventuel vinder. Tomme eller ugyldige
+data giver et nyt spil på 0–0. Dobbelttryk på C eller D gemmer også nulstillingen.
+`eeprom_update_byte()` skriver kun, når den gemte byte skal ændres; der gemmes
+ikke ved LED-blink eller sensormålinger.
+
+**Test på boardet:** Programmér én gang, vælg fx 3–2, tag USB-strømmen fra og
+tænd igen uden genprogrammering. Stillingen skal fortsat være 3–2. Gentag efter
+et minuspoint, ved fem point og efter nulstilling. Genprogrammering kan overskrive
+EEPROM; testen gælder almindelig sluk og tænd.
 
 Timer1 er fortsat reserveret til DHT22. Timer2 tæller cirka 10 ms pr. trin,
 så hovedløkken kan afsøge RX480E uden en lang ventefunktion. I²C-visning og

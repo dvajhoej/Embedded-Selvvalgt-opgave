@@ -2,6 +2,7 @@
 #include "led.h"        // LED: Ét lys for hvert point
 #include "oled.h"       // OLED: Vis store point og vinder
 #include "rx433.h"      // RX480E: Stabile niveauer på C- og D-knappen
+#include <avr/eeprom.h> // EEPROM: Gem point, så de bevares uden strøm
 #include <avr/io.h>    // RX480E: PD4 og PD5 er D1 og D0 på modtageren
 #include <stdio.h>     // OLED: Omdan DHT22-tal til kort tekst
 
@@ -23,12 +24,26 @@ static uint16_t minusSlapVed = 0;
 static uint16_t lastBlink = 0;
 static char sensorlinje[22] = "T:--.-C H:--.-%";
 
+// EEPROM = Electrically Erasable Programmable Read-Only Memory.
+// EEMEM placerer pointene i EEPROM. 0xFF betyder, at der endnu ikke er gemt et spil.
+static uint8_t EEMEM gemte_point = 0xFF;
+
+static void gem_point(void) {
+  // EEPROM: A bruger de øverste fire bits, B de nederste. 3-2 gemmes som 0x32.
+  uint8_t point = (uint8_t)((scoreA << 4) | scoreB);
+  eeprom_update_byte(&gemte_point, point); // EEPROM: Skriv kun, hvis værdien er ændret
+  eeprom_busy_wait(); // EEPROM: Vent til pointene er færdiggemt før visningen
+}
+
 // Scoreboard: Vis point i LED-rækkerne og store cifre på OLED.
 static void vis_stilling(void) {
   led_show_count('A', scoreA);
   led_show_count('B', scoreB);
   if (oled_status) {
-    oled_status = oled_scoreboard(scoreA, scoreB);
+    if (gameState == WINNER)
+      oled_status = oled_winner(winner); // OLED: Vis også en gemt vinder efter opstart
+    else
+      oled_status = oled_scoreboard(scoreA, scoreB);
     if (oled_status) oled_status = oled_text_centered(7, sensorlinje);
   }
 }
@@ -42,11 +57,30 @@ static void nulstil_spil(void) {
   minusHeld = 0;
   minusVenter = 0;
   gameState = PLAYING;
+  gem_point(); // EEPROM: Et nulstillet spil skal også huskes efter strømafbrydelse
   vis_stilling();
 }
 
 void scoreboard_init(void) {
-  nulstil_spil();
+  uint8_t point = eeprom_read_byte(&gemte_point); // EEPROM: Hent den seneste stilling
+  uint8_t a = point >> 4;
+  uint8_t b = point & 0x0F;
+
+  // EEPROM: Tomme eller ugyldige data må ikke blive vist som point.
+  if (a > MAX_SCORE || b > MAX_SCORE || (a == MAX_SCORE && b == MAX_SCORE)) {
+    nulstil_spil();
+    return;
+  }
+
+  scoreA = a;
+  scoreB = b;
+  winner = a == MAX_SCORE ? 1 : (b == MAX_SCORE ? 2 : 0);
+  gameState = winner ? WINNER : PLAYING;
+  blinkOn = 1;
+  minusHeld = 0;
+  minusVenter = 0;
+  lastBlink = 0;
+  vis_stilling();
 }
 
 // RX480E: Et enkelt C- eller D-tryk trækker fra den tilsvarende spiller.
@@ -56,9 +90,11 @@ static void afslut_enkelt_minus(void) {
   if (gameState == PLAYING) {
     if (knap == 'C' && scoreA > 0) {
       scoreA--;
+      gem_point(); // EEPROM: Gem spiller A's rettede point
       vis_stilling();
     } else if (knap == 'D' && scoreB > 0) {
       scoreB--;
+      gem_point(); // EEPROM: Gem spiller B's rettede point
       vis_stilling();
     }
   }
@@ -90,18 +126,14 @@ void scoreboard_button(char knap, uint16_t nu) {
   } else {
     return;
   }
-  vis_stilling();
-
   if (scoreA == MAX_SCORE || scoreB == MAX_SCORE) {
     winner = scoreA == MAX_SCORE ? 1 : 2;
     gameState = WINNER;
     blinkOn = 1;
     lastBlink = nu;
-    if (oled_status) {
-      oled_status = oled_winner(winner);
-      if (oled_status) oled_status = oled_text_centered(7, sensorlinje);
-    }
   }
+  gem_point(); // EEPROM: Gem efter et godkendt point, også når en spiller vinder
+  vis_stilling();
 }
 
 void scoreboard_update(uint16_t nu) {

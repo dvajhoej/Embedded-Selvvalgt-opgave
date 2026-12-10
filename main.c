@@ -34,7 +34,7 @@ int main(void) {
   led_init();   // LED: Sæt alle ti lamper som output og sluk dem
   rx433_init(); // RX480E: Sæt de fire digitale knapledninger som input
   oled_status = oled_init(); // SSD1306: Start TWI0 og ryd displayet
-  scoreboard_init(); // Scoreboard: Vis stillingen 0-0 og sluk point-LED'er
+  scoreboard_init(); // Scoreboard: Gendan gemte point og en eventuel vinder fra EEPROM
 
   // Timer2: WGM21 = Waveform Generation Mode 2 bit 1, vælger CTC.
   // CS22-CS20 = Clock Select 2, deler CPU-clock med 1024.

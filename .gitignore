@@ -9,3 +9,16 @@
 /.vscode/settings.json
 /.vscode/*-local.json
 /weblearning/
+
+.generated_files/
+build/
+dist/
+nbproject/
+Makefile*
+Package-*
+private/
+_build/
+!cmake/**/user.cmake
+cmake/**/.generated/*
+cmake/**/CMake*
+out/

@@ -16,6 +16,9 @@ volatile uint8_t scoreA = 0;
 volatile uint8_t scoreB = 0;
 volatile uint8_t winner = 0;
 volatile GameState gameState = PLAYING;
+volatile uint8_t eeprom_opstart = 0xFF; // EEPROM: Rå værdi læst ved opstart, før point ændres
+volatile uint8_t eeprom_senest = 0xFF;  // EEPROM: Seneste værdi læst tilbage fra hukommelsen
+volatile uint8_t eeprom_skrivefejl = 0; // EEPROM: 1 hvis læsekontrollen ikke matcher de gemte point
 
 static uint8_t blinkOn = 1;
 static char minusHeld = 0;
@@ -33,6 +36,8 @@ static void gem_point(void) {
   uint8_t point = (uint8_t)((scoreA << 4) | scoreB);
   eeprom_update_byte(&gemte_point, point); // EEPROM: Skriv kun, hvis værdien er ændret
   eeprom_busy_wait(); // EEPROM: Vent til pointene er færdiggemt før visningen
+  eeprom_senest = eeprom_read_byte(&gemte_point); // EEPROM: Kontrollér den faktiske værdi efter skrivning
+  eeprom_skrivefejl = (eeprom_senest != point); // EEPROM: Fejlen kan ses i debuggerens Watch
 }
 
 // Scoreboard: Vis point i LED-rækkerne og store cifre på OLED.
@@ -65,11 +70,14 @@ void scoreboard_init(void) {
   uint8_t point = eeprom_read_byte(&gemte_point); // EEPROM: Hent den seneste stilling
   uint8_t a = point >> 4;
   uint8_t b = point & 0x0F;
+  eeprom_opstart = point; // EEPROM: Bevar opstartsværdien til fejlfinding efter strømtab
+  eeprom_senest = point;
+  eeprom_skrivefejl = 0;
 
-  // EEPROM: Tomme eller ugyldige data må ikke blive vist som point.
+  // EEPROM: Vis 0-0 ved ugyldige data, men skriv først ved en rigtig pointændring eller nulstilling.
   if (a > MAX_SCORE || b > MAX_SCORE || (a == MAX_SCORE && b == MAX_SCORE)) {
-    nulstil_spil();
-    return;
+    a = 0;
+    b = 0;
   }
 
   scoreA = a;
